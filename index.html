@@ -1,1 +1,135 @@
 
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BD Job Admin</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f1f5f9;
+ color:#222;
+}
+header{
+ background:#075e45;
+ color:white;
+ padding:25px 15px;
+ text-align:center;
+}
+header h1{margin:0}
+nav{
+ background:#064b38;
+ padding:13px;
+ text-align:center;
+}
+nav a{
+ color:white;
+ text-decoration:none;
+ margin:10px;
+}
+.container{
+ max-width:800px;
+ margin:20px auto;
+ padding:15px;
+}
+.search{
+ width:100%;
+ padding:14px;
+ border:1px solid #ddd;
+ border-radius:8px;
+ font-size:16px;
+}
+h2{color:#075e45}
+.job{
+ background:white;
+ padding:18px;
+ margin:15px 0;
+ border-radius:10px;
+ box-shadow:0 2px 8px #ddd;
+}
+.job h3{color:#075e45}
+.job p{color:#555}
+.btn{
+ display:inline-block;
+ background:#07865e;
+ color:white;
+ padding:10px 18px;
+ border-radius:6px;
+ text-decoration:none;
+}
+footer{
+ background:#075e45;
+ color:white;
+ text-align:center;
+ padding:20px;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>BD Job Admin</h1>
+<p>বাংলাদেশের চাকরির খবর এক জায়গায়</p>
+</header>
+
+<nav>
+<a href="#">হোম</a>
+<a href="#jobs">চাকরি</a>
+<a href="#about">আমাদের সম্পর্কে</a>
+</nav>
+
+<div class="container">
+<h2>চাকরি খুঁজুন</h2>
+<input class="search" id="search"
+placeholder="চাকরির নাম লিখুন..."
+oninput="findJob()">
+
+<h2 id="jobs">সর্বশেষ চাকরির খবর</h2>
+
+<div class="job">
+<h3>সরকারি চাকরি</h3>
+<p>প্রতিষ্ঠান: বাংলাদেশ সরকারি বিভাগ</p>
+<p>বিস্তারিত তথ্য শীঘ্রই প্রকাশ করা হবে।</p>
+<a class="btn" href="#about">বিস্তারিত</a>
+</div>
+
+<div class="job">
+<h3>বেসরকারি চাকরি</h3>
+<p>প্রতিষ্ঠান: বেসরকারি কোম্পানি</p>
+<p>বিস্তারিত তথ্য শীঘ্রই প্রকাশ করা হবে।</p>
+<a class="btn" href="#about">বিস্তারিত</a>
+</div>
+
+<div class="job">
+<h3>অনলাইন চাকরি</h3>
+<p>কাজের ধরন: অনলাইন</p>
+<p>বিস্তারিত তথ্য শীঘ্রই প্রকাশ করা হবে।</p>
+<a class="btn" href="#about">বিস্তারিত</a>
+</div>
+
+<div id="about">
+<h2>আমাদের সম্পর্কে</h2>
+<p>BD Job Admin একটি চাকরির তথ্য প্রকাশের ওয়েবসাইট।</p>
+</div>
+</div>
+
+<footer>
+<p>© 2026 BD Job Admin</p>
+<p>সকল স্বত্ব সংরক্ষিত</p>
+</footer>
+
+<script>
+function findJob(){
+ let value=document.getElementById("search").value.toLowerCase();
+ document.querySelectorAll(".job").forEach(job=>{
+ job.style.display=job.innerText.toLowerCase().includes(value)?"block":"none";
+ });
+}
+</script>
+
+</body>
+</html>
+
