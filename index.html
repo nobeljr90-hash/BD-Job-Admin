@@ -1,135 +1,216 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BD Job Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#f1f5f9;
- color:#222;
-}
-header{
- background:#075e45;
- color:white;
- padding:25px 15px;
- text-align:center;
-}
-header h1{margin:0}
-nav{
- background:#064b38;
- padding:13px;
- text-align:center;
-}
-nav a{
- color:white;
- text-decoration:none;
- margin:10px;
-}
-.container{
- max-width:800px;
- margin:20px auto;
- padding:15px;
-}
-.search{
- width:100%;
- padding:14px;
- border:1px solid #ddd;
- border-radius:8px;
- font-size:16px;
-}
-h2{color:#075e45}
-.job{
- background:white;
- padding:18px;
- margin:15px 0;
- border-radius:10px;
- box-shadow:0 2px 8px #ddd;
-}
-.job h3{color:#075e45}
-.job p{color:#555}
-.btn{
- display:inline-block;
- background:#07865e;
- color:white;
- padding:10px 18px;
- border-radius:6px;
- text-decoration:none;
-}
-footer{
- background:#075e45;
- color:white;
- text-align:center;
- padding:20px;
-}
+body{font-family:sans-serif;margin:0;background:#f1f5f9;color:#1e293b;padding-bottom:30px}
+header{background:#0f766e;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.wrap{max-width:750px;margin:12px auto;padding:0 12px}
+.box{background:#fff;padding:12px;border-radius:8px;margin-bottom:12px;border:1px solid #cbd5e1}
+input,select,textarea,button{width:100%;padding:9px;margin:5px 0;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;font-size:15px}
+button{background:#0f766e;color:#fff;border:none;font-weight:bold;cursor:pointer}
+.btn-sm{width:auto;padding:6px 10px;font-size:14px}
+.del{background:#dc2626}
+.edit{background:#0284c7}
+.app{background:#16a34a}
+.light{background:#fff;color:#0f766e}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:bold;background:#e2e8f0;color:#334155}
+.pending-tag{background:#fef3c7;color:#92400e}
+.hide{display:none}
 </style>
 </head>
 <body>
-
 <header>
-<h1>BD Job Admin</h1>
-<p>বাংলাদেশের চাকরির খবর এক জায়গায়</p>
+  <b>BD Job Admin</b>
+  <div>
+    <button class="light btn-sm" onclick="togglePostForm()">চাকরি দিন</button>
+    <button id="admBtn" class="light btn-sm" onclick="toggleLogin()">Admin</button>
+    <button id="outBtn" class="del btn-sm hide" onclick="logout()">Logout</button>
+  </div>
 </header>
 
-<nav>
-<a href="#">হোম</a>
-<a href="#jobs">চাকরি</a>
-<a href="#about">আমাদের সম্পর্কে</a>
-</nav>
+<div class="wrap">
+  <!-- Public: চাকরি দিন ফর্ম -->
+  <div id="postBox" class="box hide">
+    <h3>চাকরি দিন (লোক লাগলে তথ্য পাঠান)</h3>
+    <input id="p_title" placeholder="পদের নাম (যেমন: বিক্রয় প্রতিনিধি)">
+    <input id="p_company" placeholder="প্রতিষ্ঠান বা দোকানের নাম">
+    <input id="p_salary" placeholder="বেতন">
+    <input id="p_qual" placeholder="যোগ্যতা">
+    <input id="p_deadline" type="date">
+    <select id="p_cat">
+      <option>সরকারি চাকরি</option>
+      <option>বেসরকারি চাকরি</option>
+      <option>ব্যাংক ও এনজিও</option>
+    </select>
+    <input id="p_link" placeholder="আবেদন লিংক বা যোগাযোগ নম্বর">
+    <textarea id="p_desc" placeholder="বিস্তারিত বিবরণ"></textarea>
+    <button onclick="submitPublicJob()">জমা দিন</button>
+  </div>
 
-<div class="container">
-<h2>চাকরি খুঁজুন</h2>
-<input class="search" id="search"
-placeholder="চাকরির নাম লিখুন..."
-oninput="findJob()">
+  <!-- Admin Login -->
+  <div id="loginBox" class="box hide">
+    <h3>Admin Login</h3>
+    <input id="em" type="email" placeholder="Email">
+    <input id="pw" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p id="err" style="color:red"></p>
+  </div>
 
-<h2 id="jobs">সর্বশেষ চাকরির খবর</h2>
+  <!-- Admin Panel -->
+  <div id="panel" class="box hide">
+    <h3>Admin: নতুন চাকরি যোগ / Edit</h3>
+    <input id="jid" type="hidden">
+    <input id="title" placeholder="পদের নাম">
+    <input id="company" placeholder="প্রতিষ্ঠানের নাম">
+    <input id="salary" placeholder="বেতন">
+    <input id="qualification" placeholder="যোগ্যতা">
+    <input id="deadline" type="date">
+    <select id="category">
+      <option>সরকারি চাকরি</option>
+      <option>বেসরকারি চাকরি</option>
+      <option>ব্যাংক ও এনজিও</option>
+    </select>
+    <input id="apply_link" placeholder="আবেদন লিংক">
+    <select id="status">
+      <option value="active">active</option>
+      <option value="pending">pending</option>
+      <option value="closed">closed</option>
+    </select>
+    <textarea id="description" placeholder="বিস্তারিত"></textarea>
+    <button onclick="saveJob()">Save Job</button>
+  </div>
 
-<div class="job">
-<h3>সরকারি চাকরি</h3>
-<p>প্রতিষ্ঠান: বাংলাদেশ সরকারি বিভাগ</p>
-<p>বিস্তারিত তথ্য শীঘ্রই প্রকাশ করা হবে।</p>
-<a class="btn" href="#about">বিস্তারিত</a>
+  <input id="q" placeholder="চাকরি খুঁজুন..." oninput="showJobs()">
+  <div id="list">লোড হচ্ছে...</div>
 </div>
-
-<div class="job">
-<h3>বেসরকারি চাকরি</h3>
-<p>প্রতিষ্ঠান: বেসরকারি কোম্পানি</p>
-<p>বিস্তারিত তথ্য শীঘ্রই প্রকাশ করা হবে।</p>
-<a class="btn" href="#about">বিস্তারিত</a>
-</div>
-
-<div class="job">
-<h3>অনলাইন চাকরি</h3>
-<p>কাজের ধরন: অনলাইন</p>
-<p>বিস্তারিত তথ্য শীঘ্রই প্রকাশ করা হবে।</p>
-<a class="btn" href="#about">বিস্তারিত</a>
-</div>
-
-<div id="about">
-<h2>আমাদের সম্পর্কে</h2>
-<p>BD Job Admin একটি চাকরির তথ্য প্রকাশের ওয়েবসাইট।</p>
-</div>
-</div>
-
-<footer>
-<p>© 2026 BD Job Admin</p>
-<p>সকল স্বত্ব সংরক্ষিত</p>
-</footer>
 
 <script>
-function findJob(){
- let value=document.getElementById("search").value.toLowerCase();
- document.querySelectorAll(".job").forEach(job=>{
- job.style.display=job.innerText.toLowerCase().includes(value)?"block":"none";
- });
-}
-</script>
+const db = supabase.createClient(
+  "https://bhlugrjwxvmuarfacjit.supabase.co",
+  "sb_publishable_MO4wqOuFNSaiLh8txP4U6Q_4gs33z-i"
+);
+let jobs = [], user = null;
 
+async function start(){
+  const {data} = await db.auth.getSession();
+  user = data.session?.user || null;
+  ui();
+  loadJobs();
+}
+
+function ui(){
+  panel.classList.toggle("hide", !user);
+  outBtn.classList.toggle("hide", !user);
+  admBtn.classList.toggle("hide", !!user);
+  if(user) loginBox.classList.add("hide");
+  showJobs();
+}
+
+function togglePostForm(){ postBox.classList.toggle("hide"); }
+function toggleLogin(){ loginBox.classList.toggle("hide"); }
+
+async function login(){
+  const {data,error} = await db.auth.signInWithPassword({email:em.value.trim(),password:pw.value});
+  if(error) err.textContent = error.message;
+  else { err.textContent=""; user=data.user; ui(); }
+}
+
+async function logout(){ await db.auth.signOut(); user=null; ui(); }
+
+async function submitPublicJob(){
+  const row = {
+    title: p_title.value.trim(),
+    company: p_company.value.trim(),
+    salary: p_salary.value.trim(),
+    qualification: p_qual.value.trim(),
+    deadline: p_deadline.value || null,
+    category: p_cat.value,
+    apply_link: p_link.value.trim(),
+    description: p_desc.value.trim(),
+    status: "pending"
+  };
+  if(!row.title || !row.company) return alert("পদের নাম ও প্রতিষ্ঠানের নাম অবশ্যই দিন");
+  const {error} = await db.from("Jobs").insert([row]);
+  if(error) alert("জমা দিতে সমস্যা হয়েছে: " + error.message);
+  else {
+    alert("আপনার চাকরির তথ্য জমা হয়েছে! Admin অনুমোদনের পর প্রকাশ করা হবে।");
+    ["p_title","p_company","p_salary","p_qual","p_deadline","p_link","p_desc"].forEach(id => document.getElementById(id).value = "");
+    postBox.classList.add("hide");
+  }
+}
+
+async function loadJobs(){
+  const {data,error} = await db.from("Jobs").select("*").order("id",{ascending:false});
+  if(error){ list.innerHTML = error.message; return; }
+  jobs = data || [];
+  showJobs();
+}
+
+function showJobs(){
+  const s = q.value.toLowerCase();
+  const f = jobs.filter(j => {
+    const matchText = (j.title||"").toLowerCase().includes(s) || (j.company||"").toLowerCase().includes(s);
+    const canSee = user ? true : (j.status === "active");
+    return matchText && canSee;
+  });
+
+  list.innerHTML = f.length ? f.map(j => `
+    <div class="box">
+      <span class="tag">${j.category||""}</span>
+      ${user && j.status === "pending" ? `<span class="tag pending-tag">Pending</span>` : ""}
+      ${user && j.status === "closed" ? `<span class="tag">Closed</span>` : ""}
+      <h4 style="margin:6px 0">${j.title||""} - ${j.company||""}</h4>
+      <small>বেতন: ${j.salary||"আলোচনা সাপেক্ষে"} | যোগ্যতা: ${j.qualification||""} | শেষ তারিখ: ${j.deadline||""}</small>
+      <p style="margin:8px 0">${j.description||""}</p>
+      ${j.apply_link ? `<a href="${j.apply_link}" target="_blank">আবেদন / যোগাযোগ লিংক</a>` : ""}
+      ${user ? `
+        <div style="margin-top:8px">
+          ${j.status !== "active" ? `<button class="btn-sm app" onclick="approveJob(${j.id})">Approve</button>` : ""}
+          <button class="btn-sm edit" onclick="editJ(${j.id})">Edit</button>
+          <button class="btn-sm del" onclick="delJ(${j.id})">Delete</button>
+        </div>
+      ` : ""}
+    </div>
+  `).join("") : "<p>কোনো চাকরি নেই।</p>";
+}
+
+async function approveJob(id){
+  const {error} = await db.from("Jobs").update({status:"active"}).eq("id",id);
+  if(error) alert(error.message); else loadJobs();
+}
+
+async function saveJob(){
+  const row = {
+    title:title.value.trim(), company:company.value.trim(), salary:salary.value.trim(),
+    qualification:qualification.value.trim(), deadline:deadline.value||null,
+    category:category.value, apply_link:apply_link.value.trim(),
+    status:status.value, description:description.value.trim()
+  };
+  if(!row.title || !row.company) return alert("পদ ও প্রতিষ্ঠান দিন");
+  const res = jid.value ? await db.from("Jobs").update(row).eq("id",jid.value) : await db.from("Jobs").insert([row]);
+  if(res.error) alert(res.error.message);
+  else { alert("Saved!"); jid.value=""; loadJobs(); }
+}
+
+function editJ(id){
+  const j = jobs.find(x=>x.id===id); if(!j) return;
+  jid.value=j.id; title.value=j.title||""; company.value=j.company||""; salary.value=j.salary||"";
+  qualification.value=j.qualification||""; deadline.value=j.deadline||""; category.value=j.category||"সরকারি চাকরি";
+  apply_link.value=j.apply_link||""; status.value=j.status||"active"; description.value=j.description||"";
+  panel.classList.remove("hide");
+}
+
+async function delJ(id){
+  if(!confirm("Delete?")) return;
+  const {error} = await db.from("Jobs").delete().eq("id",id);
+  if(error) alert(error.message); else loadJobs();
+}
+
+start();
+</script>
 </body>
 </html>
-
